@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IR Query Processor - CS 429</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .header p { font-size: 1.1em; opacity: 0.9; }
+        .content { padding: 40px; }
+        .section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus, input[type="number"]:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        textarea {
+            min-height: 150px;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+        }
+        .checkbox-group {
+            display: flex;
+            gap: 30px;
+            margin: 15px 0;
+        }
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            font-weight: normal;
+        }
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+            margin-right: 8px;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .info-box h4 { color: #1976d2; margin-bottom: 10px; }
+        .info-box code {
+            background: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+        .feature-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .feature-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        .feature-item strong { color: #667eea; }
+        
+        /* Results Display */
+        .results-container {
+            margin-top: 30px;
+            display: none;
+        }
+        .results-container.show {
+            display: block;
+        }
+        .result-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px 10px 0 0;
+        }
+        .result-header h3 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+        .result-info {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .result-info-item {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 15px;
+            border-radius: 5px;
+        }
+        .suggestions-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        .warnings-box {
+            background: #d1ecf1;
+            border-left: 4px solid #0dcaf0;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        .error-box {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            color: #721c24;
+        }
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .results-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        .results-table td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .results-table tr:hover {
+            background: #f8f9fa;
+        }
+        .rank-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .score-badge {
+            background: #28a745;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        .document-name {
+            color: #667eea;
+            word-break: break-all;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s infinite;
+        }
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+        
+        /* Batch Results */
+        .batch-result {
+            margin-bottom: 30px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .batch-result-header {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            font-weight: 600;
+        }
+        .batch-summary {
+            background: #e3f2fd;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .batch-summary h3 {
+            color: #1976d2;
+            margin-bottom: 15px;
+        }
+        .batch-stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+        .batch-stat {
+            text-align: center;
+        }
+        .batch-stat-number {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: #667eea;
+        }
+        .batch-stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 IR Query Processor</h1>
+            <p>CS 429 - Information Retrieval | Phase 3: Flask-based Query Processing</p>
+        </div>
+        
+        <div class="content">
+            <!-- Single Query Section -->
+            <div class="section">
+                <h2>📝 Single Query Search</h2>
+                <form id="singleQueryForm">
+                    <div class="form-group">
+                        <label>Search Query:</label>
+                        <input type="text" id="query" name="query" placeholder="Enter your search query..." required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Top K Results:</label>
+                        <input type="number" id="top_k" name="top_k" value="10" min="1" max="100">
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <label>
+                            <input type="checkbox" id="spell_check" name="spell_check" checked>
+                            Enable Spell Checking
+                        </label>
+                        <label>
+                            <input type="checkbox" id="expand" name="expand">
+                            Enable Query Expansion (WordNet)
+                        </label>
+                    </div>
+                    
+                    <button type="submit" id="searchBtn">🔎 Search</button>
+                </form>
+                
+                <!-- Single Query Results -->
+                <div id="singleResults" class="results-container"></div>
+            </div>
+            
+            <!-- CSV Batch Processing Section -->
+            <div class="section">
+                <h2>📊 CSV Batch Query Processing</h2>
+                
+                <div class="info-box">
+                    <h4>CSV Format Requirements:</h4>
+                    <p><strong>Required column:</strong> <code>query</code></p>
+                    <p><strong>Optional columns:</strong> <code>top_k</code>, <code>spell_check</code>, <code>expand</code></p>
+                </div>
+                
+                <form id="csvForm">
+                    <div class="form-group">
+                        <label>CSV Content:</label>
+                        <textarea id="csv_content" name="csv_content" placeholder="query,top_k,spell_check,expand
+Indian cricket team,10,true,false
+Virat Kohli,5,true,true
+World Cup victory,15,true,false"></textarea>
+                    </div>
+                    
+                    <button type="submit" id="csvBtn">📁 Process CSV Queries</button>
+                </form>
+                
+                <!-- CSV Batch Results -->
+                <div id="csvResults" class="results-container"></div>
+            </div>
+            
+            <!-- Features Section -->
+            <div class="section">
+                <h2>✨ Implemented Features</h2>
+                <div class="feature-list">
+                    <div class="feature-item">
+                        <strong>✅ Required:</strong> Query Validation & Error Checking
+                    </div>
+                    <div class="feature-item">
+                        <strong>✅ Required:</strong> Top-K Ranked Results
+                    </div>
+                    <div class="feature-item">
+                        <strong>✅ Required:</strong> CSV Format Processing
+                    </div>
+                    <div class="feature-item">
+                        <strong>🌟 Optional:</strong> Spell Correction (NLTK)
+                    </div>
+                    <div class="feature-item">
+                        <strong>🌟 Optional:</strong> Query Expansion (WordNet)
+                    </div>
+                    <div class="feature-item">
+                        <strong>🌟 Bonus:</strong> RESTful API Endpoints
+                    </div>
+                </div>
+            </div>
+            
+            <!-- API Documentation -->
+            <div class="section">
+                <h2>🔌 API Endpoints</h2>
+                <div class="info-box">
+                    <h4>POST /api/search</h4>
+                    <p>Search single query programmatically</p>
+                    <code>{"query": "text", "top_k": 10, "spell_check": true, "expand": false}</code>
+                </div>
+                <div class="info-box">
+                    <h4>POST /api/search_csv</h4>
+                    <p>Batch process CSV queries</p>
+                    <code>{"csv_content": "query,top_k\\n..."}</code>
+                </div>
+                <div class="info-box">
+                    <h4>GET /health</h4>
+                    <p>Check system health and status</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Single Query Form Handler
+        document.getElementById('singleQueryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('searchBtn');
+            const resultsDiv = document.getElementById('singleResults');
+            
+            btn.disabled = true;
+            btn.textContent = '🔄 Searching...';
+            resultsDiv.innerHTML = '<div class="loading">Loading results</div>';
+            resultsDiv.classList.add('show');
+            
+            const formData = {
+                query: document.getElementById('query').value,
+                top_k: parseInt(document.getElementById('top_k').value),
+                spell_check: document.getElementById('spell_check').checked,
+                expand: document.getElementById('expand').checked
+            };
+            
+            try {
+                const response = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                displaySingleResult(data);
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error-box">Error: ${error.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔎 Search';
+            }
+        });
+        
+        // CSV Form Handler
+        document.getElementById('csvForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('csvBtn');
+            const resultsDiv = document.getElementById('csvResults');
+            
+            btn.disabled = true;
+            btn.textContent = '🔄 Processing...';
+            resultsDiv.innerHTML = '<div class="loading">Processing CSV queries</div>';
+            resultsDiv.classList.add('show');
+            
+            const csvContent = document.getElementById('csv_content').value;
+            
+            try {
+                const response = await fetch('/api/search_csv', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ csv_content: csvContent })
+                });
+                
+                const data = await response.json();
+                displayBatchResults(data);
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error-box">Error: ${error.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '📁 Process CSV Queries';
+            }
+        });
+        
+        // Display Single Query Result
+        function displaySingleResult(data) {
+            const resultsDiv = document.getElementById('singleResults');
+            
+            if (!data.success) {
+                resultsDiv.innerHTML = `<div class="error-box"><strong>Error:</strong> ${data.error}</div>`;
+                return;
+            }
+            
+            let html = `
+                <div class="result-header">
+                    <h3>Search Results</h3>
+                    <div class="result-info">
+                        <div class="result-info-item">
+                            <strong>Query:</strong> ${data.query}
+                        </div>
+                        <div class="result-info-item">
+                            <strong>Processed:</strong> ${data.processed_query}
+                        </div>
+                        <div class="result-info-item">
+                            <strong>Total Matches:</strong> ${data.total_results}
+                        </div>
+                        <div class="result-info-item">
+                            <strong>Showing Top:</strong> ${data.top_k}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            if (data.suggestions && data.suggestions.length > 0) {
+                html += `
+                    <div class="suggestions-box">
+                        <strong>💡 Spelling Suggestions:</strong><br>
+                        ${data.suggestions.join('<br>')}
+                    </div>
+                `;
+            }
+            
+            if (data.warnings && data.warnings.length > 0) {
+                html += `
+                    <div class="warnings-box">
+                        <strong>ℹ️ Info:</strong><br>
+                        ${data.warnings.join('<br>')}
+                    </div>
+                `;
+            }
+            
+            if (data.results && data.results.length > 0) {
+                html += `
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Document</th>
+                                <th>Score</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                
+                data.results.forEach(result => {
+                    html += `
+                        <tr>
+                            <td><span class="rank-badge">#${result.rank}</span></td>
+                            <td><span class="document-name">${result.document}</span></td>
+                            <td><span class="score-badge">${result.score}</span></td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                        </tbody>
+                    </table>
+                `;
+            } else {
+                html += '<div class="info-box">No results found for this query.</div>';
+            }
+            
+            resultsDiv.innerHTML = html;
+        }
+        
+        // Display Batch Results
+        function displayBatchResults(data) {
+            const resultsDiv = document.getElementById('csvResults');
+            
+            if (!data.success) {
+                resultsDiv.innerHTML = `<div class="error-box"><strong>Error:</strong> ${data.error}</div>`;
+                return;
+            }
+            
+            let html = `
+                <div class="batch-summary">
+                    <h3>📊 Batch Processing Complete</h3>
+                    <div class="batch-stats">
+                        <div class="batch-stat">
+                            <div class="batch-stat-number">${data.total_queries}</div>
+                            <div class="batch-stat-label">Total Queries</div>
+                        </div>
+                        <div class="batch-stat">
+                            <div class="batch-stat-number">${data.results.filter(r => r.success).length}</div>
+                            <div class="batch-stat-label">Successful</div>
+                        </div>
+                        <div class="batch-stat">
+                            <div class="batch-stat-number">${data.results.filter(r => !r.success).length}</div>
+                            <div class="batch-stat-label">Failed</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            data.results.forEach((result, index) => {
+                html += `<div class="batch-result">`;
+                html += `<div class="batch-result-header">Query ${index + 1}: ${result.query}</div>`;
+                
+                if (!result.success) {
+                    html += `<div class="error-box" style="margin: 15px;"><strong>Error:</strong> ${result.error}</div>`;
+                } else {
+                    html += '<div style="padding: 15px;">';
+                    
+                    if (result.suggestions && result.suggestions.length > 0) {
+                        html += `
+                            <div class="suggestions-box">
+                                <strong>💡 Suggestions:</strong> ${result.suggestions.join(', ')}
+                            </div>
+                        `;
+                    }
+                    
+                    if (result.results && result.results.length > 0) {
+                        html += `
+                            <table class="results-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Document</th>
+                                        <th>Score</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                        `;
+                        
+                        result.results.forEach(r => {
+                            html += `
+                                <tr>
+                                    <td><span class="rank-badge">#${r.rank}</span></td>
+                                    <td><span class="document-name">${r.document}</span></td>
+                                    <td><span class="score-badge">${r.score}</span></td>
+                                </tr>
+                            `;
+                        });
+                        
+                        html += `
+                                </tbody>
+                            </table>
+                        `;
+                    }
+                    
+                    html += '</div>';
+                }
+                
+                html += `</div>`;
+            });
+            
+            resultsDiv.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

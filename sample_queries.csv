@@ -1,0 +1,6 @@
+query,top_k,spell_check,expand
+Indian cricket team,10,true,false
+Virat Kohli batting record,5,true,true
+World Cup 2024,10,true,false
+Test cricket rankings,8,true,false
+IPL tournament,5,false,false
